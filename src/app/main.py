@@ -19,8 +19,14 @@ def health() -> dict[str, str]:
 
 
 @app.get("/items", response_model=list[Item])
-def list_items() -> list[Item]:
-    return storage.list_all()
+def list_items(q: str | None = None) -> list[Item]:
+    items = storage.list_all()
+
+    if q:
+        search_text = q.casefold()
+        items = [item for item in items if search_text in item.title.casefold()]
+
+    return items
 
 
 @app.post("/items", response_model=Item, status_code=201)
