@@ -63,3 +63,29 @@ def test_items_filter_by_invalid_status_returns_422():
     response = client.get("/items", params={"status": "unknown"})
 
     assert response.status_code == 422
+
+
+def test_delete_item_removes_it_from_queue():
+    storage.clear()
+
+    created = client.post("/items", json={"title": "Запис для видалення"})
+    item_id = created.json()["id"]
+
+    delete_response = client.delete(f"/items/{item_id}")
+
+    assert delete_response.status_code == 204
+    assert client.get(f"/items/{item_id}").status_code == 404
+    assert client.get("/items").json() == []
+
+
+def test_delete_item_twice_returns_404():
+    storage.clear()
+
+    created = client.post("/items", json={"title": "Тимчасовий запис"})
+    item_id = created.json()["id"]
+
+    assert client.delete(f"/items/{item_id}").status_code == 204
+
+    second_delete = client.delete(f"/items/{item_id}")
+
+    assert second_delete.status_code == 404
