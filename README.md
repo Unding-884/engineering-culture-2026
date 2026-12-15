@@ -43,7 +43,7 @@ make run
 ## Запуск з релізу
 
 ```bash
-docker run --rm -p 8000:8000 ghcr.io/unding-884/engineering-culture-2026:v0.1.0
+docker run --rm -p 8000:8000 -e APP_ENV=production ghcr.io/unding-884/engineering-culture-2026:v0.1.1
 ```
 
 ## Тести та лінтер
