@@ -28,3 +28,11 @@ def test_create_item_without_title_returns_422():
     response = client.post("/items", json={})
 
     assert response.status_code == 422
+
+
+def test_create_item_with_too_long_description_returns_422():
+    storage.clear()
+
+    response = client.post("/items", json={"title": "Test", "description": "a" * 2001})
+
+    assert response.status_code == 422
