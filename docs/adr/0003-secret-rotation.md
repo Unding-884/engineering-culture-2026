@@ -2,7 +2,7 @@
 
 ## Статус
 
-Accepted, 2026-12-19, https://github.com/Unding-884/engineering-culture-2026/pull/<PR_NUMBER>
+Accepted, 2026-12-19, https://github.com/Unding-884/engineering-culture-2026/pull/46
 
 ## Контекст
 
