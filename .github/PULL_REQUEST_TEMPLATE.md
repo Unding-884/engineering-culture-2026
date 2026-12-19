@@ -1,4 +1,10 @@
-що зроблено
-навіщо, з посиланням на issue
-як перевірити, командами або кроками
-AI: що і як використано
+What was done
+
+
+Why, with link to issue
+
+
+How to check, commands or steps
+
+
+AI: how it was used
