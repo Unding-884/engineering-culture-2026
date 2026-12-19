@@ -3,12 +3,14 @@
 import logging
 import time
 import uuid
+from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
 
 from app import __version__
 from app.config import settings
 from app.logging_config import configure_logger, log_event
+from app.metrics import metrics
 from app.models import Item, ItemCreate, ItemStatus
 from app.storage import storage
 from app.summary import router as summary_router
@@ -43,6 +45,7 @@ async def log_requests(request: Request, call_next):
         response = await call_next(request)
     except Exception as exc:
         duration_ms = round((time.perf_counter() - start) * 1000, 2)
+        metrics.record(500, duration_ms)
         log_event(
             logger,
             logging.ERROR,
@@ -57,6 +60,7 @@ async def log_requests(request: Request, call_next):
         raise
 
     duration_ms = round((time.perf_counter() - start) * 1000, 2)
+    metrics.record(response.status_code, duration_ms)
     log_event(
         logger,
         _level_for_status(response.status_code),
@@ -75,6 +79,12 @@ async def log_requests(request: Request, call_next):
 def health() -> dict[str, str]:
     """Проста перевірка живості. Потрібна пайплайну і моніторингу."""
     return {"status": "ok", "version": __version__}
+
+
+@app.get("/metrics")
+def get_metrics() -> dict[str, Any]:
+    """Метрики запитів і затримок у пам'яті процесу."""
+    return metrics.snapshot()
 
 
 @app.get("/items", response_model=list[Item])
