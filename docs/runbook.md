@@ -1,0 +1,61 @@
+# Runbook: Черга на консультацію
+
+## Як запустити
+
+У контейнері (останній реліз `v0.1.1`, `APP_ENV` обов’язкова):
+
+```bash
+docker run -d --name starter-service -p 8000:8000 -e APP_ENV=production ghcr.io/unding-884/engineering-culture-2026:v0.1.1
+```
+
+Локально (у `.env` має бути `APP_ENV=local`):
+
+```bash
+make run
+```
+
+## Як перевірити, що сервіс живий
+
+```bash
+curl -fsS http://127.0.0.1:8000/health
+```
+
+Очікувана відповідь (`200 OK`):
+
+```json
+{"status":"ok","version":"0.1.1"}
+```
+
+## Де логи
+
+У контейнері (`uvicorn` пише в `stdout`/`stderr`):
+
+```bash
+docker logs -f starter-service
+```
+
+Якщо ім’я контейнера інше:
+
+```bash
+docker ps
+docker logs -f <container_id>
+```
+
+При локальному запуску (`make run`) логи виводяться безпосередньо в термінал процесу.
+
+## Як відкотити реліз
+
+Детальний приклад інциденту: [docs/rollback.md](rollback.md).
+
+Команда для негайного відкату на стабільний `v0.1.0`:
+
+```bash
+docker run --rm -p 8000:8000 ghcr.io/unding-884/engineering-culture-2026:v0.1.0
+```
+
+Якщо поточний контейнер запущено у фоні:
+
+```bash
+docker rm -f starter-service
+docker run -d --name starter-service -p 8000:8000 ghcr.io/unding-884/engineering-culture-2026:v0.1.0
+```
