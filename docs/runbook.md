@@ -26,9 +26,15 @@ curl -fsS http://127.0.0.1:8000/health
 {"status":"ok","version":"0.1.1"}
 ```
 
+Перевірка метрик (`requests_total`, `errors_total`, `duration_ms_p95`):
+
+```bash
+curl -fsS http://127.0.0.1:8000/metrics
+```
+
 ## Де логи
 
-У контейнері (`uvicorn` пише в `stdout`/`stderr`):
+У контейнері (однорядкові JSON-логи пишуться в `stdout`):
 
 ```bash
 docker logs -f starter-service
