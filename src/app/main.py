@@ -1,22 +1,79 @@
-"""HTTP-шар сервісу: чотири ендпойнти і нічого зайвого."""
+"""HTTP-шар сервісу: ендпойнти, middleware логування та обробка запитів."""
 
-from fastapi import FastAPI, HTTPException
+import logging
+import time
+import uuid
+
+from fastapi import FastAPI, HTTPException, Request
 
 from app import __version__
 from app.config import settings
+from app.logging_config import configure_logger, log_event
 from app.models import Item, ItemCreate, ItemStatus
 from app.storage import storage
 from app.summary import router as summary_router
 
-app = FastAPI(title=settings.app_name, version=__version__, lifespan=settings.lifespan)
+logger = configure_logger(settings.log_level)
 
-print(f"Стартує {settings.app_name}, оточення {settings.app_env}")
+app = FastAPI(title=settings.app_name, version=__version__, lifespan=settings.lifespan)
 app.include_router(summary_router)
+
+log_event(
+    logger,
+    logging.INFO,
+    "service.start",
+    app_name=settings.app_name,
+    app_env=settings.app_env,
+)
+
+
+def _level_for_status(status_code: int) -> int:
+    if status_code >= 500:
+        return logging.ERROR
+    if status_code >= 400:
+        return logging.WARNING
+    return logging.INFO
+
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    request_id = uuid.uuid4().hex[:8]
+    start = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception as exc:
+        duration_ms = round((time.perf_counter() - start) * 1000, 2)
+        log_event(
+            logger,
+            logging.ERROR,
+            "request",
+            request_id=request_id,
+            method=request.method,
+            path=request.url.path,
+            status=500,
+            duration_ms=duration_ms,
+            error=type(exc).__name__,
+        )
+        raise
+
+    duration_ms = round((time.perf_counter() - start) * 1000, 2)
+    log_event(
+        logger,
+        _level_for_status(response.status_code),
+        "request",
+        request_id=request_id,
+        method=request.method,
+        path=request.url.path,
+        status=response.status_code,
+        duration_ms=duration_ms,
+    )
+    response.headers["X-Request-ID"] = request_id
+    return response
 
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    """Проста перевірка живості. Потрібна пайплайну і моніторигу."""
+    """Проста перевірка живості. Потрібна пайплайну і моніторингу."""
     return {"status": "ok", "version": __version__}
 
 
@@ -40,7 +97,7 @@ def list_items(
 @app.post("/items", response_model=Item, status_code=201)
 def create_item(payload: ItemCreate) -> Item:
     item = storage.add(payload)
-    print(f"Створено запис {item.id}")
+    log_event(logger, logging.INFO, "item.created", item_id=item.id)
     return item
 
 
