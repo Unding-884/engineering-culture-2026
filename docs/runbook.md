@@ -65,3 +65,18 @@ docker run --rm -p 8000:8000 ghcr.io/unding-884/engineering-culture-2026:v0.1.0
 docker rm -f starter-service
 docker run -d --name starter-service -p 8000:8000 ghcr.io/unding-884/engineering-culture-2026:v0.1.0
 ```
+
+## Сплеск помилок 500
+
+1. Перевірити `errors_total` у метриках та знайти причину (`error`, `path`, `ts`) у JSON-логах:
+
+```bash
+curl -fsS http://127.0.0.1:8000/metrics
+grep '"status": 500' service.log | head -5
+```
+
+2. Якщо збій триває після останнього релізу — негайно відкотити контейнер на попередній стабільний тег `v0.1.0` (або відкотити проблемний PR на `main`):
+
+```bash
+docker rm -f starter-service && docker run -d --name starter-service -p 8000:8000 ghcr.io/unding-884/engineering-culture-2026:v0.1.0
+```
