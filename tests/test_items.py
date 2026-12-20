@@ -65,6 +65,33 @@ def test_items_filter_by_invalid_status_returns_422():
     assert response.status_code == 422
 
 
+def test_items_filter_by_status_returns_only_matching_items():
+    storage.clear()
+
+    client.post("/items", json={"title": "Очікує", "status": "new"})
+    client.post("/items", json={"title": "Проведена", "status": "done"})
+
+    response = client.get("/items", params={"status": "done"})
+
+    assert response.status_code == 200
+    items = response.json()
+    assert len(items) == 1
+    assert items[0]["title"] == "Проведена"
+    assert items[0]["status"] == "done"
+
+
+def test_items_without_status_returns_all_items():
+    storage.clear()
+
+    client.post("/items", json={"title": "Очікує", "status": "new"})
+    client.post("/items", json={"title": "Проведена", "status": "done"})
+
+    response = client.get("/items")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 2
+
+
 def test_delete_item_removes_it_from_queue():
     storage.clear()
 
